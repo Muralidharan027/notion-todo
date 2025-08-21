@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Focus Dashboard — Clock · Timer · Calendar · Tasks</title>
+<style>
+:root{
+  --bg:linear-gradient(135deg,#0e1024 0%,#0b2b3a 35%,#114f61 70%,#0e1024 100%);
+  --glass:rgba(255,255,255,.08);
+  --stroke:rgba(255,255,255,.15);
+  --text:#eaf3ff;
+  --muted:#b6c5d6;
+  --accent:#66e0ff;
+  --ok:#3ddc97;
+  --warn:#ffd166;
+  --bad:#ff6b6b;
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:linear-gradient(135deg,#eef4ff,#f7fbff);
+    --glass:rgba(255,255,255,.75);
+    --stroke:rgba(10,30,60,.1);
+    --text:#0f213a;
+    --muted:#3b5576;
+    --accent:#0ea5e9;
+    --ok:#059669;
+    --warn:#b45309;
+    --bad:#dc2626;
+    --shadow:0 8px 22px rgba(10,30,60,.15);
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font:500 15px/1.45 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial;
+  color:var(--text); background:var(--bg); min-height:100vh; padding:28px;
+}
+.grid{
+  display:grid; gap:18px;
+  grid-template-columns: repeat(12,1fr);
+}
+.card{
+  background:var(--glass); border:1px solid var(--stroke);
+  border-radius:18px; padding:16px 16px 14px; box-shadow:var(--shadow); backdrop-filter: blur(10px);
+}
+h1{margin:0 0 10px; font-size:22px; letter-spacing:.3px}
+.sub{opacity:.8; font-size:12px; margin-top:-6px}
+.header{grid-column: span 12}
+.columns{grid-column: span 12; display:grid; gap:18px; grid-template-columns: repeat(12,1fr)}
+.clock{grid-column: span 3}
+.timer{grid-column: span 3}
+.calendar{grid-column: span 6}
+.tasks{grid-column: span 12}
+.flex{display:flex; align-items:center; gap:10px}
+.center{display:flex; align-items:center; justify-content:center}
+.sep{height:1px; background:var(--stroke); margin:10px 0}
+.badge{padding:4px 8px; border-radius:999px; font-size:12px; border:1px solid var(--stroke); background:rgba(255,255,255,.05)}
+button,input,select{font:inherit;color:inherit}
+input,select{background:transparent;border:1px solid var(--stroke);border-radius:10px;padding:8px 10px}
+button{
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02));
+  border:1px solid var(--stroke); border-radius:12px; padding:8px 10px; cursor:pointer;
+}
+button:hover{transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+/* CLOCK */
+#clock{
+  font-size:40px; letter-spacing:1px; font-weight:700; text-align:center;
+}
+#clock-date{opacity:.85; font-size:13px; text-align:center}
+/* TIMER */
+#timerDisplay{font-size:34px; font-weight:700; text-align:center}
+.timer-ctrls{gap:8px; justify-content:center}
+.timer-rows{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.progress{height:8px;background:rgba(255,255,255,.09);border-radius:10px;overflow:hidden;border:1px solid var(--stroke)}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#9ae6ff)}
+/* CALENDAR */
+.cal-head{display:flex;align-items:center;justify-content:space-between}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+.cal-grid b{font-size:12px;opacity:.8;text-align:center}
+.day{aspect-ratio:1;border:1px dashed var(--stroke);border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.day small{position:absolute;top:6px;left:8px;opacity:.8}
+.day.marked{background:rgba(102,224,255,.15);border-style:solid}
+.day.today{outline:2px solid var(--accent)}
+/* TASKS */
+.taskbar{display:flex;gap:8px;flex-wrap:wrap}
+.taskbar input[type=text]{flex:1;min-width:200px}
+.task{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;
+  padding:10px;border:1px solid var(--stroke);border-radius:12px;background:rgba(255,255,255,.04)}
+.task.completed{opacity:.6;text-decoration:line-through}
+.task .grab{cursor:grab;opacity:.7}
+.task .pri{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--stroke)}
+.pri.low{color:var(--ok)} .pri.med{color:var(--warn)} .pri.high{color:var(--bad)}
+.list{display:grid;gap:8px;margin-top:10px}
+.kbd{font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid var(--stroke);background:rgba(255,255,255,.06)}
+.footer{opacity:.7;font-size:12px;text-align:center;margin-top:8px}
+@media (max-width: 1000px){
+  .clock{grid-column: span 12}
+  .timer{grid-column: span 12}
+  .calendar{grid-column: span 12}
+}
+</style>
+</head>
+<body>
+  <div class="grid">
+    <div class="header card">
+      <div class="flex" style="justify-content:space-between">
+        <div>
+          <h1>Focus Dashboard</h1>
+          <div class="sub">Clock · Timer · Calendar · Tasks — auto-saves · drag to reorder · <span class="kbd">N</span> to add task</div>
+        </div>
+        <div class="flex"><span class="badge" id="quote">Make today count.</span></div>
+      </div>
+    </div>
+
+    <div class="columns">
+      <!-- CLOCK -->
+      <section class="clock card">
+        <div id="clock">--:--:--</div>
+        <div id="clock-date"></div>
+        <div class="sep"></div>
+        <div class="center" style="gap:8px">
+          <span class="badge">Local Time</span>
+          <span class="badge" id="weekProgress">Week: 0%</span>
+        </div>
+      </section>
+
+      <!-- TIMER -->
+      <section class="timer card">
+        <div class="flex" style="justify-content:space-between"><h1>Pomodoro</h1>
+          <span class="badge" id="modeBadge">Focus</span></div>
+        <div id="timerDisplay">25:00</div>
+        <div class="progress" title="Session Progress"><i id="timerBar"></i></div>
+        <div class="timer-ctrls flex" style="margin-top:10px">
+          <button id="startBtn">Start</button>
+          <button id="pauseBtn">Pause</button>
+          <button id="resetBtn">Reset</button>
+        </div>
+        <div class="timer-rows">
+          <label>Focus (min)<br><input id="focusMin" type="number" min="1" value="25"></label>
+          <label>Break (min)<br><input id="breakMin" type="number" min="1" value="5"></label>
+          <label>Auto loop<br><select id="autoLoop"><option value="on">On</option><option value="off">Off</option></select></label>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section class="calendar card">
+        <div class="cal-head">
+          <h1>Calendar</h1>
+          <div class="flex">
+            <button id="prevM">‹</button>
+            <div class="badge" id="calLabel">Month YYYY</div>
+            <button id="nextM">›</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </section>
+    </div>
+
+    <!-- TASKS -->
+    <section class="tasks card">
+      <div class="flex" style="justify-content:space-between">
+        <h1>Today’s Tasks</h1>
+        <div class="badge"><span id="doneCount">0</span>/<span id="totalCount">0</span> done</div>
+      </div>
+      <div class="progress"><i id="taskBar"></i></div>
+      <div class="taskbar" style="margin-top:10px">
+        <input id="newTask" type="text" placeholder="Add a task and hit Enter…" autocomplete="off">
+        <select id="prio">
+          <option value="med">Priority: Medium</option>
+          <option value="low">Priority: Low</option>
+          <option value="high">Priority: High</option>
+        </select>
+        <button id="addBtn">Add</button>
+        <select id="filter">
+          <option value="all">All</option>
+          <option value="open">Open</option>
+          <option value="done">Completed</option>
+          <option value="high">High only</option>
+        </select>
+        <button id="clearDone">Clear Done</button>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="footer">Tip: drag the <span class="kbd">⋮⋮</span> left handle to reorder • press <span class="kbd">N</span> to focus the new-task box</div>
+    </section>
+  </div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const store = {
+    get:k=>JSON.parse(localStorage.getItem(k)||'null'),
+    set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))
+  };
+
+  /* ---------- CLOCK ---------- */
+  const clockEl = $('#clock'), dateEl = $('#clock-date'), weekEl = $('#weekProgress');
+  function tickClock(){
+    const d=new Date();
+    clockEl.textContent = d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    dateEl.textContent = d.toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    const start=new Date(d); start.setDate(d.getDate()-d.getDay()); start.setHours(0,0,0,0);
+    const pct = Math.min(100, Math.round(((d-start)/(7*24*3600e3))*100));
+    weekEl.textContent = `Week: ${pct}%`;
+  }
+  setInterval(tickClock,1000); tickClock();
+
+  /* ---------- QUOTE (tiny rotation) ---------- */
+  const quotes = ["Make today count.","Tiny steps → big wins.","Protect your focus.","Progress over perfection.","Create more than you consume."];
+  $('#quote').textContent = quotes[Math.floor(Math.random()*quotes.length)];
+
+  /* ---------- TIMER ---------- */
+  const disp = $('#timerDisplay'), bar = $('#timerBar'), badge = $('#modeBadge');
+  const focusInput = $('#focusMin'), breakInput = $('#breakMin'), autoLoop = $('#autoLoop');
+  let mode='focus', total=25*60, remain=total, running=false, tRef=null;
+  function loadTimer(){
+    const s = store.get('timer') || {focus:25, brk:5, auto:'on', mode:'focus', remain:25*60};
+    focusInput.value=s.focus; breakInput.value=s.brk; autoLoop.value=s.auto; mode=s.mode; remain=s.remain; total = (mode==='focus'?s.focus:s.brk)*60;
+    updateTimer(0);
+  }
+  function saveTimer(){ store.set('timer',{focus:+focusInput.value, brk:+breakInput.value, auto:autoLoop.value, mode, remain}); }
+  function updateTimer(delta){
+    if(delta){ remain=Math.max(0,remain-delta); }
+    disp.textContent = `${String(Math.floor(remain/60)).padStart(2,'0')}:${String(remain%60).padStart(2,'0')}`;
+    bar.style.width = `${100*(1-remain/total)}%`;
+    badge.textContent = mode==='focus'?'Focus':'Break';
+    document.title = disp.textContent+' — '+badge.textContent;
+    saveTimer();
+    if(remain===0){ ding(); nextPhase(); }
+  }
+  function start(){ if(running) return; running=true; const t0=Date.now(); tRef=setInterval(()=>updateTimer(Math.round((Date.now()-t0)/1000)),1000); }
+  function pause(){ running=false; clearInterval(tRef); tRef=null; }
+  function reset(){ pause(); total=(mode==='focus'?+focusInput.value:+breakInput.value)*60; remain=total; updateTimer(0); }
+  function nextPhase(){
+    pause();
+    mode = mode==='focus'?'break':'focus';
+    total=(mode==='focus'?+focusInput.value:+breakInput.value)*60; remain=total; updateTimer(0);
+    if(autoLoop.value==='on') start();
+  }
+  function ding(){ try{ new AudioContext().resume().then(()=>beep()); }catch(e){ beep(); } }
+  function beep(){ const a=new (window.AudioContext||window.webkitAudioContext)(); const o=a.createOscillator(), g=a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value=mode==='focus'?660:440; o.type='sine'; g.gain.setValueAtTime(.0001,a.currentTime); g.gain.exponentialRampToValueAtTime(.3,a.currentTime+.02); o.start(); o.stop(a.currentTime+.15); }
+  $('#startBtn').onclick=start; $('#pauseBtn').onclick=pause; $('#resetBtn').onclick=reset;
+  [focusInput,breakInput,autoLoop].forEach(el=>el.addEventListener('change',reset));
+  loadTimer();
+
+  /* ---------- CALENDAR ---------- */
+  const calGrid=$('#calGrid'), calLabel=$('#calLabel');
+  let calDate = new Date(); calDate.setDate(1);
+  function renderCal(){
+    calGrid.innerHTML='';
+    const y=calDate.getFullYear(), m=calDate.getMonth();
+    calLabel.textContent = calDate.toLocaleString([], {month:'long',year:'numeric'});
+    const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    days.forEach(d=>{ const b=document.createElement('b'); b.textContent=d; calGrid.appendChild(b); });
+    const firstDay=(new Date(y,m,1)).getDay();
+    const last=(new Date(y,m+1,0)).getDate();
+    const marks = store.get('calMarks')||{};
+    for(let i=0;i<firstDay;i++){ const s=document.createElement('span'); calGrid.appendChild(s); }
+    for(let d=1; d<=last; d++){
+      const cell=document.createElement('div'); cell.className='day'; cell.innerHTML=`<small>${d}</small>`;
+      const key=`${y}-${m+1}-${d}`, today=new Date(), isToday=today.getFullYear()===y && today.getMonth()===m && today.getDate()===d;
+      if(isToday) cell.classList.add('today');
+      if(marks[key]) cell.classList.add('marked');
+      cell.onclick=()=>{ cell.classList.toggle('marked'); const mk=store.get('calMarks')||{}; mk[key]=cell.classList.contains('marked'); store.set('calMarks',mk); };
+      calGrid.appendChild(cell);
+    }
+  }
+  $('#prevM').onclick=()=>{ calDate.setMonth(calDate.getMonth()-1); renderCal(); };
+  $('#nextM').onclick=()=>{ calDate.setMonth(calDate.getMonth()+1); renderCal(); };
+  renderCal();
+
+  /* ---------- TASKS ---------- */
+  const newTask=$('#newTask'), prioSel=$('#prio'), addBtn=$('#addBtn'), list=$('#list');
+  const filterSel=$('#filter'), clearDone=$('#clearDone'), taskBar=$('#taskBar'), doneCount=$('#doneCount'), totalCount=$('#totalCount');
+  let tasks = store.get('tasks')||[];
+  function uid(){ return Math.random().toString(36).slice(2,9); }
+  function saveTasks(){ store.set('tasks',tasks); }
+  function stat(){ const done=tasks.filter(t=>t.done).length; const total=tasks.length||1; doneCount.textContent=done; totalCount.textContent=tasks.length; taskBar.style.width = (100*done/total)+'%'; }
+  function renderTasks(){
+    list.innerHTML='';
+    const view = filterSel.value;
+    tasks.forEach((t,i)=>{
+      if(view==='open' && t.done) return;
+      if(view==='done' && !t.done) return;
+      if(view==='high' && t.pri!=='high') return;
+      const el=document.createElement('div'); el.className='task'+(t.done?' completed':''); el.draggable=true;
+      el.innerHTML = `
+        <span class="grab" title="Drag to reorder">⋮⋮</span>
+        <label class="flex" style="gap:8px">
+          <input type="checkbox" ${t.done?'checked':''} data-id="${t.id}">
+          <input type="text" value="${t.title.replace(/"/g,'&quot;')}" data-id="${t.id}" class="tedit" style="background:transparent;border:none;outline:none;width:100%">
+        </label>
+        <span class="pri ${t.pri}">${t.pri.toUpperCase()}</span>
+        <button data-del="${t.id}" title="Delete">✕</button>
+      `;
+      el.querySelector('input[type=checkbox]').onchange = (e)=>{ const id=e.target.dataset.id; const it=tasks.find(x=>x.id===id); it.done=e.target.checked; el.classList.toggle('completed',it.done); saveTasks(); stat(); };
+      el.querySelector('.tedit').onchange = (e)=>{ const id=e.target.dataset.id; tasks.find(x=>x.id===id).title=e.target.value.trim()||'Untitled'; saveTasks(); };
+      el.querySelector('[data-del]').onclick = (e)=>{ const id=e.currentTarget.dataset.del; tasks = tasks.filter(x=>x.id!==id); saveTasks(); renderTasks(); };
+      // drag
+      el.addEventListener('dragstart',ev=>{ ev.dataTransfer.setData('text/plain',i); });
+      el.addEventListener('dragover',ev=>ev.preventDefault());
+      el.addEventListener('drop',ev=>{ ev.preventDefault(); const from=+ev.dataTransfer.getData('text/plain'); const to=i; if(from===to) return; const item=tasks.splice(from,1)[0]; tasks.splice(to,0,item); saveTasks(); renderTasks(); });
+      list.appendChild(el);
+    });
+    stat();
+  }
+  function addTask(title,pri){
+    const t=title.trim(); if(!t) return;
+    tasks.push({id:uid(), title:t, pri, done:false}); newTask.value=''; saveTasks(); renderTasks();
+  }
+  addBtn.onclick=()=>addTask(newTask.value, prioSel.value);
+  newTask.addEventListener('keydown',e=>{ if(e.key==='Enter') addTask(newTask.value, prioSel.value); });
+  document.addEventListener('keydown',e=>{ if(e.key.toLowerCase()==='n'){ newTask.focus(); }});
+  filterSel.onchange=renderTasks;
+  clearDone.onclick=()=>{ tasks = tasks.filter(t=>!t.done); saveTasks(); renderTasks(); };
+  renderTasks();
+
+  /* ---------- SMALL NICE-TO-HAVES ---------- */
+  // keep focus visible on mouse users
+  document.body.addEventListener('mousedown',()=>document.body.classList.add('using-mouse'));
+  document.body.addEventListener('keydown',()=>document.body.classList.remove('using-mouse'));
+})();
+</script>
+</body>
+</html>
